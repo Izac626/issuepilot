@@ -22,7 +22,8 @@ from .domain.limits import RunLimits
 def build_classifier(settings: Settings | None = None) -> AnthropicClassifier:
     settings = settings or load_settings()
     if not settings.has_api_key:
-        raise SystemExit("ANTHROPIC_API_KEY가 없습니다. IssuePilot/.env 파일에 키를 넣어 주세요.")
+        raise SystemExit("ANTHROPIC_API_KEY가 없습니다. Actions에서는 anthropic-api-key 입력에 Secret을 넘겼는지, "
+                         "로컬에서는 .env 파일에 키가 있는지 확인하세요.")
     return AnthropicClassifier(settings)
 
 
