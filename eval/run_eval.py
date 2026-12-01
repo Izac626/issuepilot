@@ -72,6 +72,14 @@ class CachedEmbedder:
 
 
 OPTIONS = {"min_similarity": None, "assignee": True, "duplicates": True}
+# 모델별 단가 (입력, 출력) USD per MTok. 2026-11 기준
+PRICES_PER_MTOK = {"claude-opus-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.0, 10.0), "claude-haiku-5-5": (0.1, 0.5)}
+
+
+def model_id() -> str:
+    from issuepilot.config import load_settings
+
+    return load_settings().model
 
 
 def find_similar(issue) -> list:
@@ -192,8 +200,8 @@ def evaluate(rows: list[dict], preds: list[dict | None]) -> dict:
     bugs = sum(r["gold_type"] == "bug" for r in rows)
     dup_p = dup_tp / (dup_tp + dup_fp) if dup_tp + dup_fp else 0.0
     dup_r = dup_tp / (dup_tp + dup_fn) if dup_tp + dup_fn else 0.0
-    # Opus 5.5 단가: $4 / $20 per MTok. 모델 바꾸면 여기도 수정
-    cost = (tokens_in * 4 + tokens_out * 20) / 1_000_000
+    price_in, price_out = PRICES_PER_MTOK.get(model_id(), PRICES_PER_MTOK["claude-opus-5-5"])
+    cost = (tokens_in * price_in + tokens_out * price_out) / 1_000_000
     return {
         "n": n,
         "type_acc": type_ok / n,
@@ -255,9 +263,9 @@ def main() -> None:
         print(f"\n재현성(유형 일치율) {sum(per_issue) / len(per_issue):.1%}   목표 ≥ 90%")
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    out = RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M}_{args.split}.json"
+    out = RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M%S}_{args.split}_{model_id().removeprefix('claude-')}.json"
     with open(out, "w", encoding="utf-8") as f:
-        json.dump({"split": args.split, "note": args.note, "runs": runs,
+        json.dump({"split": args.split, "model": model_id(), "note": args.note, "runs": runs,
                    "gold_ids": [r["id"] for r in rows]}, f, ensure_ascii=False, indent=2, default=list)
     print(f"\n저장: {out.relative_to(ROOT)}")
 
