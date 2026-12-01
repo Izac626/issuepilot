@@ -1,4 +1,4 @@
-"""데이터 모델 (v1.4, 2026-12-01)
+"""데이터 모델 (v1.5, 2026-12-01)
 
 pydantic 외의 외부 라이브러리나 다른 계층은 import X
 필드는 추가만 가능. 삭제하거나 타입을 바꾸면 SCHEMA_VERSION을 올리고
@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "1.4"
+SCHEMA_VERSION = "1.5"
 
 IssueType = Literal["bug", "feature", "question", "docs"]
 Priority = Literal["P0", "P1", "P2"]
@@ -31,7 +31,6 @@ class RepoContext(BaseModel):
     repo: str                              # "owner/name"
     available_labels: list[str]            # 저장소에 실제로 있는 라벨
     top_level_dirs: list[str]              # 예: ["src/auth", "src/api", "web", "docs"]
-    recent_issue_numbers: list[int] = []   # 현재 사용 X (초기 설계의 임베딩 저장소용)
 
 
 # --- 유사 이슈 ---
@@ -171,17 +170,3 @@ class PilotResult(BaseModel):
     inspection: CodeInspectionResult | None = None   # 코드 확인 결과 (버그 이슈만)
     priority_needs_review: bool = False   # 외부인의 P0이라 라벨을 붙이지 않았는지 여부
 
-
-# --- 평가셋 ---
-class GoldRow(BaseModel):
-    """eval/eval_set.csv 한 행. 컬럼 설명은 eval/eval_set_README.md"""
-    id: int
-    title: str
-    body: str
-    gold_type: IssueType
-    gold_labels: list[str]
-    gold_priority: Priority
-    gold_duplicate_of: int | None = None
-    gold_missing_info: list[MissingInfo] = []
-    gold_affected_path: str = ""
-    source: Literal["manual", "fastapi", "streamlit"] = "manual"
