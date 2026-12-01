@@ -31,6 +31,8 @@ class Settings:
     similar_top_k: int = 3
     similar_min_similarity: float = 0.30
     similar_pool_size: int = 100
+    # 버그 이슈에서 소스 코드를 읽어 의심 위치를 찾을지. 코드가 API로 전송되므로 기본은 끔
+    inspect_code: bool = False
 
     @property
     def has_api_key(self) -> bool:
@@ -41,8 +43,11 @@ def load_settings() -> Settings:
     effort = os.environ.get("PILOT_EFFORT", "low")
     if effort not in ALLOWED_EFFORTS:
         raise SystemExit(f"PILOT_EFFORT는 {sorted(ALLOWED_EFFORTS)} 중 하나여야 합니다: {effort!r}")
+    inspect = os.environ.get("PILOT_INSPECT_CODE", "false").strip().lower()
+    if inspect not in {"true", "false", ""}:
+        raise SystemExit(f"PILOT_INSPECT_CODE는 true 또는 false여야 합니다: {inspect!r}")
     cache_dir = os.environ.get("PILOT_EMBED_CACHE")
     return Settings(
-        model=os.environ.get("PILOT_MODEL", "claude-opus-5-5"), effort=effort,
+        model=os.environ.get("PILOT_MODEL", "claude-opus-5-5"), effort=effort, inspect_code=inspect == "true",
         **({"embed_cache_dir": Path(cache_dir)} if cache_dir else {}),
     )

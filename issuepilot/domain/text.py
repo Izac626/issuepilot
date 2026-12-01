@@ -8,9 +8,9 @@ from __future__ import annotations
 import re
 import unicodedata
 
-_TAG_NAMES = r"(new_issue|similar_issues|repo_context)"
+_TAG_NAMES = r"(new_issue|similar_issues|repo_context|file_list|file)"
 # 공백을 끼우거나 전각 꺾쇠를 쓴 변형까지 잡는다
-_PROMPT_TAGS = re.compile(rf"[<＜]\s*/?\s*{_TAG_NAMES}\s*[>＞]", re.IGNORECASE)
+_PROMPT_TAGS = re.compile(rf"[<＜]\s*/?\s*{_TAG_NAMES}\b[^>＞\n]{{0,200}}[>＞]", re.IGNORECASE)
 _HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)   # 닫히지 않은 주석은 끝까지
 _HTML = re.compile(r"<!--.*?(?:-->|\Z)|<[^>]{0,500}>", re.DOTALL)
 _URL = re.compile(r"(?:[a-z][a-z0-9+.\-]{1,15}://|www\.)\S+", re.IGNORECASE)
@@ -44,6 +44,11 @@ def for_prompt(text: str) -> str:
     """
     text = _HTML_COMMENT.sub("", strip_invisible(text))
     return _PROMPT_TAGS.sub("[tag]", text)
+
+
+def for_code_prompt(text: str) -> str:
+    """프롬프트에 넣을 소스 코드. 주석은 코드의 일부라 남기고, 구획 태그 위조와 보이지 않는 문자만 막는다."""
+    return _PROMPT_TAGS.sub("[tag]", strip_invisible(text))
 
 
 def for_comment(text: str, limit: int = 200) -> str:

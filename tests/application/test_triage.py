@@ -120,3 +120,42 @@ def test_result_keeps_similar_candidates_and_comment_shows_similarity(issue, ctx
     outcome = TriageIssue(FakeTracker(issue, ctx), FakeClassifier(dup), finder=Finder()).run(7, dry_run=True)
     assert [s.number for s in outcome.result.similar] == [3]
     assert "#3 (유사도 0.72)" in outcome.comment and "#99" not in outcome.comment
+
+
+class FakeInspector:
+    def __init__(self, result=None, error=None):
+        self.result, self.error, self.calls = result, error, []
+
+    def inspect(self, issue, affected_paths):
+        self.calls.append(affected_paths)
+        if self.error:
+            raise self.error
+        return self.result
+
+
+def finding_result():
+    from issuepilot.domain.models import CodeFinding, CodeInspectionResult
+    return CodeInspectionResult(findings=[CodeFinding(
+        path="src/auth/login.py", line=12, note="비교 조건이 @x 반대입니다", url="https://example.test/f#L12")])
+
+
+def test_bug_issue_gets_suspect_locations(issue, ctx, raw):
+    tracker, inspector = FakeTracker(issue, ctx), FakeInspector(finding_result())
+    TriageIssue(tracker, FakeClassifier(raw()), inspector=inspector).run(7)
+    body = tracker.comments[0][0]
+    assert inspector.calls == [["src/auth"]]
+    assert "**의심 위치**" in body and "[`src/auth/login.py` 12행](https://example.test/f#L12)" in body
+    assert "@x" not in body
+
+
+def test_code_is_not_read_for_non_bugs_or_without_paths(issue, ctx, raw):
+    inspector = FakeInspector(finding_result())
+    TriageIssue(FakeTracker(issue, ctx), FakeClassifier(raw(type="feature")), inspector=inspector).run(7)
+    TriageIssue(FakeTracker(issue, ctx), FakeClassifier(raw(affected_paths=[])), inspector=inspector).run(7)
+    assert inspector.calls == []
+
+
+def test_inspection_failure_does_not_block_publishing(issue, ctx, raw):
+    tracker = FakeTracker(issue, ctx)
+    outcome = TriageIssue(tracker, FakeClassifier(raw()), inspector=FakeInspector(error=RuntimeError("x"))).run(7)
+    assert outcome.ok and tracker.labels and "의심 위치" not in tracker.comments[0][0]

@@ -1,4 +1,4 @@
-"""도메인 모델이자 포트 사이를 오가는 데이터 계약 (v1.2, 2026-11-26)
+"""도메인 모델이자 포트 사이를 오가는 데이터 계약 (v1.3, 2026-12-01)
 
 이 모듈은 pydantic 외의 외부 라이브러리와 다른 계층을 import하지 않는다.
 
@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "1.2"
+SCHEMA_VERSION = "1.3"
 
 IssueType = Literal["bug", "feature", "question", "docs"]
 Priority = Literal["P0", "P1", "P2"]
@@ -103,6 +103,42 @@ class AssigneeRecommendation(BaseModel):
     reason: str
 
 
+# ---------- ④-2 코드 확인 (v1.3, 선택 기능) ----------
+class CodeFile(BaseModel):
+    path: str
+    content: str                   # 줄 번호가 붙은 본문
+    lines: int
+
+
+class RawCodeFinding(BaseModel):
+    path: str
+    line: int
+    note: str
+
+
+class FileSelection(BaseModel):
+    """코드 분석기(LLM)가 고른 파일. 실제 목록에 있는지는 domain.inspection이 확인한다."""
+    paths: list[str]
+
+
+class RawInspection(BaseModel):
+    findings: list[RawCodeFinding]
+
+
+class CodeFinding(BaseModel):
+    path: str
+    line: int
+    note: str
+    url: str = ""                  # 우리 코드가 만든 고정 링크. LLM이 만든 값이 아니다
+
+
+class CodeInspectionResult(BaseModel):
+    findings: list[CodeFinding] = []
+    files_read: list[str] = []
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
 # ---------- ⑤ publisher 입력 ----------
 class PilotResult(BaseModel):
     schema_version: str = SCHEMA_VERSION
@@ -116,6 +152,7 @@ class PilotResult(BaseModel):
     latency_ms: int
     retries: int = 0
     truncated: bool = False        # 본문이 길이 상한으로 잘렸는지 (v1.1)
+    inspection: CodeInspectionResult | None = None   # 버그 이슈에서 코드를 읽은 결과 (v1.3)
 
 
 # ---------- 평가셋 정답 행 ----------

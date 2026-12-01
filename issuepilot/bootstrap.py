@@ -1,12 +1,15 @@
 """조립 지점(composition root). 어댑터를 골라 유스케이스에 꽂는 유일한 곳."""
 from __future__ import annotations
 
+from .adapters.outbound.anthropic_analyst import AnthropicCodeAnalyst
 from .adapters.outbound.anthropic_classifier import AnthropicClassifier
 from .adapters.outbound.fastembed_embedder import FastEmbedEmbedder
+from .adapters.outbound.github_code import GitHubCodeReader
 from .adapters.outbound.github_history import GitHubContributionHistory
 from .adapters.outbound.github_tracker import GitHubIssueTracker
 from .adapters.outbound.jsonl_log import JsonlResultLog
 from .application.assignment import HistoryAssigneeRecommender
+from .application.inspection import TwoStepCodeInspector
 from .application.ports import IssueCatalog
 from .application.similarity import EmbeddingSimilarityFinder
 from .application.triage import TriageIssue
@@ -32,6 +35,13 @@ def build_recommender(tracker: GitHubIssueTracker) -> HistoryAssigneeRecommender
     return HistoryAssigneeRecommender(GitHubContributionHistory(tracker.repo))
 
 
+def build_inspector(tracker: GitHubIssueTracker, settings: Settings) -> TwoStepCodeInspector | None:
+    """설치한 사람이 켰을 때만 만든다. 켜면 소스 코드 일부가 LLM API로 전송된다."""
+    if not settings.inspect_code:
+        return None
+    return TwoStepCodeInspector(GitHubCodeReader(tracker.repo), AnthropicCodeAnalyst(settings))
+
+
 def build_triage(repo_name: str, settings: Settings | None = None) -> TriageIssue:
     settings = settings or load_settings()
     tracker = GitHubIssueTracker.connect(repo_name)
@@ -41,4 +51,5 @@ def build_triage(repo_name: str, settings: Settings | None = None) -> TriageIssu
         finder=build_finder(tracker, settings),
         recommender=build_recommender(tracker),
         result_log=JsonlResultLog(settings.log_path),
+        inspector=build_inspector(tracker, settings),
     )

@@ -1,6 +1,6 @@
 [project]
 name = "issuepilot"
-version = "0.3.0"
+version = "0.4.0"
 description = "LLM 기반 GitHub 이슈 자동 분류·중복 탐지·담당자 추천 에이전트"
 requires-python = ">=3.11"
 dependencies = [

@@ -21,6 +21,9 @@ inputs:
   effort:
     description: low, medium, high 중 하나
     default: low
+  inspect-code:
+    description: true로 두면 버그 이슈에서 관련 소스 파일(최대 5개)을 읽어 의심 위치를 코멘트에 적습니다. 코드 일부가 Anthropic API로 전송됩니다
+    default: "false"
 
 runs:
   using: composite
@@ -48,5 +51,6 @@ runs:
         ISSUE_NUMBER: ${{ inputs.issue-number }}
         PILOT_MODEL: ${{ inputs.model }}
         PILOT_EFFORT: ${{ inputs.effort }}
+        PILOT_INSPECT_CODE: ${{ inputs.inspect-code }}
         ACTION_PATH: ${{ github.action_path }}
       run: cd "$ACTION_PATH" && PILOT_EMBED_CACHE="$HOME/.cache/issuepilot" python -m issuepilot

@@ -9,10 +9,14 @@ from typing import Protocol
 from ..domain.models import (
     AssigneeRecommendation,
     ClassifierUsage,
+    CodeFile,
+    CodeInspectionResult,
     ExistingIssue,
+    FileSelection,
     IssueInput,
     PilotResult,
     RawClassification,
+    RawInspection,
     RepoContext,
     SimilarIssue,
 )
@@ -65,6 +69,27 @@ class ContributionHistory(Protocol):
 
 class AssigneeRecommender(Protocol):
     def recommend(self, affected_paths: list[str]) -> AssigneeRecommendation | None: ...
+
+
+class CodeReader(Protocol):
+    """저장소의 소스 파일을 읽는다. 쓰지 않고 실행하지 않는다."""
+
+    def list_files(self) -> list[str]: ...
+    def read(self, path: str) -> str: ...
+    def permalink(self, path: str, line: int) -> str:
+        """읽은 시점의 커밋에 고정된 링크."""
+        ...
+
+
+class CodeAnalyst(Protocol):
+    """이슈와 코드를 대조한다 (예: LLM). 실패하면 ClassificationFailed."""
+
+    def select_files(self, issue: IssueInput, paths: list[str]) -> tuple[FileSelection, ClassifierUsage]: ...
+    def locate(self, issue: IssueInput, files: list[CodeFile]) -> tuple[RawInspection, ClassifierUsage]: ...
+
+
+class CodeInspector(Protocol):
+    def inspect(self, issue: IssueInput, affected_paths: list[str]) -> CodeInspectionResult | None: ...
 
 
 class ResultLog(Protocol):

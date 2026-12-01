@@ -37,6 +37,10 @@ def render_comment(result: PilotResult) -> str:
         for d in dups:
             score = f" (유사도 {similarity[d.number]:.2f})" if d.number in similarity else ""
             lines.append(f"- #{d.number}{score} — {for_comment(d.reason)}")
+    if result.inspection and result.inspection.findings:
+        lines += ["", "**의심 위치** (코드를 읽고 추정한 것이며 틀릴 수 있습니다)"]
+        lines += [f"- [`{for_comment(f.path, 120)}` {f.line}행]({f.url}) — {for_comment(f.note)}"
+                  for f in result.inspection.findings]
     if result.assignee and result.assignee.candidates:
         lines += ["", "**담당자 추천** (자동 지정하지 않습니다)"]
         lines += [f"- `{for_comment(a.login, 40)}` — 해당 영역 커밋 {a.commits_in_area}건, 열린 이슈 {a.open_issues}건"
