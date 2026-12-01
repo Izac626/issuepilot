@@ -46,7 +46,8 @@ def test_open_issue_counts_by_assignee():
 
 
 def gh_issue(number, pr=False, state="open", body="b"):
-    return NS(number=number, title=f"t{number}", body=body, state=state, pull_request=NS() if pr else None)
+    return NS(number=number, title=f"t{number}", body=body, state=state, pull_request=NS() if pr else None,
+              labels=[NS(name="bug")])
 
 
 def test_list_existing_skips_prs_and_target_and_respects_limit():

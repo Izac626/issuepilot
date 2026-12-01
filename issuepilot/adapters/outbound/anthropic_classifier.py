@@ -23,6 +23,17 @@ def build_context_block(ctx: RepoContext) -> str:
     )
 
 
+MAX_EVIDENCE_LABELS = 8
+MAX_LABEL_CHARS = 40
+
+
+def label_evidence(labels: list[str]) -> str:
+    """유사 이슈의 라벨을 프롬프트용 한 줄로. 라벨 이름도 정화하고 개수와 길이를 묶는다."""
+    names = [" ".join(text.for_prompt(l).replace(",", " ").split())[:MAX_LABEL_CHARS]
+             for l in labels[:MAX_EVIDENCE_LABELS]]
+    return ", ".join(n for n in names if n)
+
+
 def build_issue_block(issue: IssueInput, similar: list[SimilarIssue], settings: Settings) -> tuple[str, bool]:
     """사용자 메시지를 만든다. (메시지, 본문이 잘렸는지)"""
     title, _ = text.clip(issue.title, settings.max_title_chars)
@@ -35,6 +46,8 @@ def build_issue_block(issue: IssueInput, similar: list[SimilarIssue], settings: 
             lines.append(f"- #{s.number} ({s.state}, 유사도 {s.similarity:.2f}): {text.for_prompt(s.title)}")
             if excerpt.strip():
                 lines.append("  본문: " + " ".join(text.for_prompt(excerpt).split()))
+            if evidence := label_evidence(s.labels):
+                lines.append("  관리자 라벨: " + evidence)
         parts.append("<similar_issues>\n" + "\n".join(lines) + "\n</similar_issues>")
     parts.append(
         f"<new_issue>\n제목: {text.for_prompt(title)}\n\n본문:\n"

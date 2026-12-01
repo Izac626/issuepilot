@@ -49,6 +49,8 @@ class EmbeddingSimilarityFinder:
                         key=lambda pair: (-pair[0], pair[1].number))
         return [
             SimilarIssue(number=e.number, title=e.title, similarity=round(min(max(sim, 0.0), 1.0), 4),
-                         state=e.state, excerpt=e.body[:self._excerpt_chars])
+                         state=e.state, excerpt=e.body[:self._excerpt_chars],
+                         # 열린 이슈의 라벨은 봇의 추정일 수 있다. 사람이 처리를 끝낸 닫힌 이슈의 것만 넘긴다
+                         labels=e.labels if e.state == "closed" else [])
             for sim, e in scored[:self._top_k] if sim >= self._min_similarity
         ]

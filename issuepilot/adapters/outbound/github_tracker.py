@@ -101,7 +101,8 @@ class GitHubIssueTracker:
             found.append(ExistingIssue(
                 number=gh_issue.number, title=gh_issue.title,
                 body=(gh_issue.body or "")[:MAX_EXISTING_BODY_CHARS],
-                state="closed" if gh_issue.state == "closed" else "open"))
+                state="closed" if gh_issue.state == "closed" else "open",
+                labels=[l.name for l in gh_issue.labels]))
             if len(found) >= limit:
                 break
         return found

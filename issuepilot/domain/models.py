@@ -1,4 +1,4 @@
-"""도메인 모델이자 포트 사이를 오가는 데이터 계약 (v1.4, 2026-12-01)
+"""도메인 모델이자 포트 사이를 오가는 데이터 계약 (v1.5, 2026-12-01)
 
 이 모듈은 pydantic 외의 외부 라이브러리와 다른 계층을 import하지 않는다.
 
@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "1.4"
+SCHEMA_VERSION = "1.5"
 
 IssueType = Literal["bug", "feature", "question", "docs"]
 Priority = Literal["P0", "P1", "P2"]
@@ -42,6 +42,7 @@ class ExistingIssue(BaseModel):
     title: str
     body: str = ""
     state: Literal["open", "closed"] = "open"
+    labels: list[str] = []         # 그 이슈에 지금 붙어 있는 라벨 (v1.5)
 
 
 class SimilarIssue(BaseModel):
@@ -50,6 +51,7 @@ class SimilarIssue(BaseModel):
     similarity: float = Field(ge=0, le=1)
     state: Literal["open", "closed"]
     excerpt: str = ""              # 본문 앞부분. 중복 판정 근거로 LLM에 전달 (v1.2)
+    labels: list[str] = []         # 닫힌 이슈에 남은 라벨. 관리자의 최종 판단으로 보고 유형 근거로 전달 (v1.5)
 
 
 # ---------- ③ classifier (LLM) 출력 ----------

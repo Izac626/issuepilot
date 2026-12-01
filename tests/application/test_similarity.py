@@ -82,3 +82,13 @@ def test_cosine():
     assert cosine([1, 0], [1, 0]) == pytest.approx(1.0)
     assert cosine([1, 0], [0, 1]) == pytest.approx(0.0)
     assert cosine([0, 0], [1, 1]) == 0.0
+
+
+def test_only_closed_issues_pass_their_labels_on(issue):
+    catalog = FakeCatalog([
+        ExistingIssue(number=1, title="같음", body="b", state="closed", labels=["Usage Question"]),
+        ExistingIssue(number=2, title="비슷", body="b", state="open", labels=["bug"]),
+    ])
+    new = issue.model_copy(update={"title": "새", "number": 99})
+    found = EmbeddingSimilarityFinder(catalog, FakeEmbedder(), min_similarity=0.0).find_similar(new)
+    assert {s.number: s.labels for s in found} == {1: ["Usage Question"], 2: []}
