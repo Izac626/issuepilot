@@ -27,3 +27,10 @@ def test_comment_notes_truncation(result):
 def test_failure_comment_is_sanitized():
     body = render_failure("APIError @x https://evil.example")
     assert body.startswith(MARKER) and "evil.example" not in body and "@x" not in body
+
+
+def test_comment_marks_unconfirmed_p0(result):
+    result.classification.priority = "P0"
+    result.priority_needs_review = True
+    body = render_comment(result)
+    assert "**P0 (확인 필요)**" in body and "자동으로 붙이지 않았습니다" in body

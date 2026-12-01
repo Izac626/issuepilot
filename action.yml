@@ -24,6 +24,12 @@ inputs:
   inspect-code:
     description: true로 두면 버그 이슈에서 관련 소스 파일(최대 5개)을 읽어 의심 위치를 코멘트에 적습니다. 코드 일부가 Anthropic API로 전송됩니다
     default: "false"
+  max-runs-per-hour:
+    description: 저장소 전체에서 1시간에 분석할 이슈 수 상한. 넘으면 건너뜁니다. 0이면 제한 없음
+    default: "30"
+  max-issues-per-author-per-day:
+    description: 외부 작성자 한 명이 24시간에 분석받을 수 있는 이슈 수 상한. 저장소 구성원은 제외. 0이면 제한 없음
+    default: "10"
 
 runs:
   using: composite
@@ -52,5 +58,7 @@ runs:
         PILOT_MODEL: ${{ inputs.model }}
         PILOT_EFFORT: ${{ inputs.effort }}
         PILOT_INSPECT_CODE: ${{ inputs.inspect-code }}
+        PILOT_MAX_RUNS_PER_HOUR: ${{ inputs.max-runs-per-hour }}
+        PILOT_MAX_ISSUES_PER_AUTHOR_PER_DAY: ${{ inputs.max-issues-per-author-per-day }}
         ACTION_PATH: ${{ github.action_path }}
       run: cd "$ACTION_PATH" && PILOT_EMBED_CACHE="$HOME/.cache/issuepilot" python -m issuepilot

@@ -159,3 +159,54 @@ def test_inspection_failure_does_not_block_publishing(issue, ctx, raw):
     tracker = FakeTracker(issue, ctx)
     outcome = TriageIssue(tracker, FakeClassifier(raw()), inspector=FakeInspector(error=RuntimeError("x"))).run(7)
     assert outcome.ok and tracker.labels and "의심 위치" not in tracker.comments[0][0]
+
+
+class FakeMeter:
+    def __init__(self, runs=0, by_author=0, error=None):
+        self.runs, self.by_author, self.error = runs, by_author, error
+
+    def runs_in_last_hour(self, marker):
+        if self.error:
+            raise self.error
+        return self.runs
+
+    def issues_by_author_in_last_day(self, author, exclude_number):
+        return self.by_author
+
+
+def test_over_limit_skips_without_calling_model_or_commenting(issue, ctx, raw):
+    from issuepilot.domain.limits import RunLimits
+    tracker, classifier = FakeTracker(issue, ctx), FakeClassifier(raw())
+    outcome = TriageIssue(tracker, classifier, meter=FakeMeter(runs=5), limits=RunLimits(5, 10)).run(7)
+    assert outcome.skipped and classifier.seen_similar is None
+    assert tracker.labels == [] and tracker.comments == []
+
+
+def test_outsider_flood_is_skipped_but_members_are_not(issue, ctx, raw):
+    from issuepilot.domain.limits import RunLimits
+    meter, limits = FakeMeter(by_author=10), RunLimits(30, 10)
+    assert TriageIssue(FakeTracker(issue, ctx), FakeClassifier(raw()), meter=meter, limits=limits).run(7).skipped
+    member = issue.model_copy(update={"author_association": "MEMBER"})
+    assert not TriageIssue(FakeTracker(member, ctx), FakeClassifier(raw()), meter=meter, limits=limits).run(7).skipped
+
+
+def test_meter_failure_and_dry_run_do_not_block(issue, ctx, raw):
+    from issuepilot.domain.limits import RunLimits
+    broken = FakeMeter(error=RuntimeError("x"))
+    assert TriageIssue(FakeTracker(issue, ctx), FakeClassifier(raw()), meter=broken, limits=RunLimits()).run(7).labels
+    full = FakeMeter(runs=999)
+    outcome = TriageIssue(FakeTracker(issue, ctx), FakeClassifier(raw()), meter=full, limits=RunLimits()).run(
+        7, dry_run=True)
+    assert not outcome.skipped and outcome.comment
+
+
+def test_outsider_p0_is_not_labelled_automatically(issue, ctx, raw):
+    ctx.available_labels.append("needs-triage")
+    tracker = FakeTracker(issue, ctx)      # 기본 author_association은 NONE
+    TriageIssue(tracker, FakeClassifier(raw(priority="P0"))).run(7)
+    assert "P0" not in tracker.labels and "needs-triage" in tracker.labels
+    assert "확인 필요" in tracker.comments[0][0]
+    owner = issue.model_copy(update={"author_association": "OWNER"})
+    tracker = FakeTracker(owner, ctx)
+    TriageIssue(tracker, FakeClassifier(raw(priority="P0"))).run(7)
+    assert "P0" in tracker.labels and "needs-triage" not in tracker.labels

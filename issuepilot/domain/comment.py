@@ -27,9 +27,12 @@ def render_comment(result: PilotResult) -> str:
         "|---|---|",
         f"| 유형 | {TYPE_KO[c.type]} (`{c.type}`) |",
         f"| 영역 | {', '.join(f'`{l}`' for l in c.labels) or '판단 보류'} |",
-        f"| 우선순위 | **{c.priority}** — {for_comment(c.priority_reason)} |",
+        f"| 우선순위 | **{c.priority}{' (확인 필요)' if result.priority_needs_review else ''}** — "
+        f"{for_comment(c.priority_reason)} |",
         f"| 영향 영역 | {', '.join(f'`{p}`' for p in c.affected_paths) or '판단 보류'} |",
     ]
+    if result.priority_needs_review:
+        lines += ["", "외부 작성자의 이슈라 P0 라벨은 자동으로 붙이지 않았습니다. 관리자가 확인한 뒤 지정해 주세요."]
     dups = [d for d in c.duplicates if d.is_duplicate]
     if dups:
         similarity = {s.number: s.similarity for s in result.similar}

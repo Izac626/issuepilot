@@ -37,5 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     except GithubException as e:
         log.error("GitHub API 오류: %s %s", e.status, (e.data or {}).get("message", ""))
         return 2
+    if outcome.skipped:
+        print(f"skipped: {outcome.skipped}")
+        return 0
     print(f"labels={outcome.labels}\n\n{outcome.comment}")
     return 0 if outcome.ok else 1

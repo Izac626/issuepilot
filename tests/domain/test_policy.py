@@ -40,3 +40,14 @@ def test_raw_classification_rejects_invalid_enum(raw):
 
 def test_labels_to_apply_only_existing_ones(result):
     assert policy.labels_to_apply(result, ["bug", "auth", "P1", "other"]) == ["bug", "auth", "P1"]
+
+
+def test_p0_from_outsider_gets_review_label_instead(result):
+    from issuepilot.domain import policy
+    assert policy.needs_priority_review("P0", "NONE") and not policy.needs_priority_review("P0", "MEMBER")
+    assert not policy.needs_priority_review("P1", "NONE")
+    result.classification.priority = "P0"
+    result.priority_needs_review = True
+    available = ["bug", "backend", "auth", "P0", "P1", "needs-triage"]
+    assert policy.labels_to_apply(result, available) == ["bug", "backend", "auth", "needs-triage"]
+    assert "P0" not in policy.labels_to_apply(result, ["bug", "P0"])      # 확인용 라벨이 없으면 우선순위 라벨 없이

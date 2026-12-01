@@ -14,6 +14,7 @@ from .application.ports import IssueCatalog
 from .application.similarity import EmbeddingSimilarityFinder
 from .application.triage import TriageIssue
 from .config import Settings, load_settings
+from .domain.limits import RunLimits
 
 
 def build_classifier(settings: Settings | None = None) -> AnthropicClassifier:
@@ -52,4 +53,6 @@ def build_triage(repo_name: str, settings: Settings | None = None) -> TriageIssu
         recommender=build_recommender(tracker),
         result_log=JsonlResultLog(settings.log_path),
         inspector=build_inspector(tracker, settings),
+        meter=tracker,
+        limits=RunLimits(settings.max_runs_per_hour, settings.max_issues_per_author_per_day),
     )

@@ -3,18 +3,20 @@ from __future__ import annotations
 
 import os
 import subprocess
+from datetime import UTC, datetime, timedelta
 from itertools import islice
 
 from github import Auth, Github
 from github.Repository import Repository
 
+from ...domain.limits import is_trusted
 from ...domain.models import ExistingIssue, IssueInput, RepoContext
 
 EXPAND_DIRS = {"src", "app", "apps", "packages", "lib"}   # 한 단계 더 펼칠 폴더
 SKIP_DIRS = {"tests", "test", "node_modules"}
 MAX_EXISTING_BODY_CHARS = 2000
 MAX_SCANNED_ISSUES = 300   # PR이 섞여 나오므로 limit보다 넉넉히 훑되 상한을 둔다
-TRUSTED_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
+MAX_COUNTED = 200   # 한도 집계에서 훑는 최대 건수
 
 
 def is_own_comment(comment, marker: str) -> bool:
@@ -27,7 +29,7 @@ def is_own_comment(comment, marker: str) -> bool:
         return False
     if comment.user.type == "Bot":
         return True
-    return comment.raw_data.get("author_association") in TRUSTED_ASSOCIATIONS
+    return is_trusted(comment.raw_data.get("author_association") or "NONE")
 
 
 def github_token() -> str:
@@ -74,6 +76,7 @@ class GitHubIssueTracker:
             body=gh_issue.body or "",
             author=gh_issue.user.login,
             created_at=gh_issue.created_at.isoformat(),
+            author_association=gh_issue.raw_data.get("author_association") or "NONE",
         )
         ctx = RepoContext(
             repo=self._repo.full_name,
@@ -96,6 +99,20 @@ class GitHubIssueTracker:
             if len(found) >= limit:
                 break
         return found
+
+    def runs_in_last_hour(self, marker: str) -> int:
+        """UsageMeter 포트. 최근 1시간에 새로 달린 분석 코멘트 수 (저장소 전체)."""
+        since = datetime.now(UTC) - timedelta(hours=1)
+        recent = self._repo.get_issues_comments(sort="created", direction="desc", since=since)
+        return sum(1 for c in islice(recent, MAX_COUNTED)
+                   if c.created_at >= since and is_own_comment(c, marker))
+
+    def issues_by_author_in_last_day(self, author: str, exclude_number: int) -> int:
+        """UsageMeter 포트. 작성자가 최근 24시간에 올린 이슈 수 (지금 처리하는 이슈 제외)."""
+        since = datetime.now(UTC) - timedelta(days=1)
+        recent = self._repo.get_issues(state="all", creator=author, since=since, sort="created", direction="desc")
+        return sum(1 for i in islice(recent, MAX_COUNTED)
+                   if i.pull_request is None and i.number != exclude_number and i.created_at >= since)
 
     def add_labels(self, issue_number: int, labels: list[str]) -> None:
         self._repo.get_issue(issue_number).add_to_labels(*labels)

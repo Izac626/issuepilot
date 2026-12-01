@@ -68,3 +68,31 @@ def test_upsert_edits_comment_written_with_member_token():
     gh_issue = FakeIssue(comments=[mine])
     tracker_for(gh_issue).upsert_comment(1, "<!-- m -->\n새 분석", "<!-- m -->")
     assert len(edits) == 1 and gh_issue.created == []
+
+
+def test_usage_meter_counts_recent_own_comments_and_author_issues():
+    from datetime import UTC, datetime, timedelta
+    now = datetime.now(UTC)
+
+    def comment(body, minutes_ago, bot=True):
+        user = BOT if bot else SimpleNamespace(type="User")
+        return SimpleNamespace(body=body, user=user, raw_data={"author_association": "NONE"},
+                               created_at=now - timedelta(minutes=minutes_ago))
+
+    def gh_issue(number, hours_ago, pr=None):
+        return SimpleNamespace(number=number, pull_request=pr, created_at=now - timedelta(hours=hours_ago))
+
+    seen = {}
+
+    def get_issues(**kw):
+        seen.update(kw)
+        return [gh_issue(9, 0), gh_issue(8, 1), gh_issue(7, 2, pr=object()), gh_issue(6, 30)]
+
+    repo = SimpleNamespace(
+        get_issues_comments=lambda **kw: [comment("<!-- m -->a", 5), comment("<!-- m -->b", 30, bot=False),
+                                          comment("사람 댓글", 10), comment("<!-- m -->c", 90)],
+        get_issues=get_issues)
+    tracker = GitHubIssueTracker(repo)
+    assert tracker.runs_in_last_hour("<!-- m -->") == 1       # 위조 1건, 일반 댓글 1건, 1시간 넘은 것 1건 제외
+    assert tracker.issues_by_author_in_last_day("mallory", exclude_number=9) == 1
+    assert seen["creator"] == "mallory"

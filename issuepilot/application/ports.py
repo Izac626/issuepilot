@@ -92,5 +92,15 @@ class CodeInspector(Protocol):
     def inspect(self, issue: IssueInput, affected_paths: list[str]) -> CodeInspectionResult | None: ...
 
 
+class UsageMeter(Protocol):
+    """최근에 얼마나 실행됐는지 센다. 실행 한도 판단에 쓴다."""
+
+    def runs_in_last_hour(self, marker: str) -> int:
+        """최근 1시간 동안 새로 단 분석 코멘트 수."""
+        ...
+
+    def issues_by_author_in_last_day(self, author: str, exclude_number: int) -> int: ...
+
+
 class ResultLog(Protocol):
     def append(self, result: PilotResult) -> None: ...

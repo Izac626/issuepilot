@@ -1,4 +1,4 @@
-"""도메인 모델이자 포트 사이를 오가는 데이터 계약 (v1.3, 2026-12-01)
+"""도메인 모델이자 포트 사이를 오가는 데이터 계약 (v1.4, 2026-12-01)
 
 이 모듈은 pydantic 외의 외부 라이브러리와 다른 계층을 import하지 않는다.
 
@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "1.3"
+SCHEMA_VERSION = "1.4"
 
 IssueType = Literal["bug", "feature", "question", "docs"]
 Priority = Literal["P0", "P1", "P2"]
@@ -25,6 +25,7 @@ class IssueInput(BaseModel):
     body: str = ""
     author: str
     created_at: str  # ISO 8601
+    author_association: str = "NONE"   # GitHub이 알려 주는 작성자와 저장소의 관계 (v1.4)
 
 
 class RepoContext(BaseModel):
@@ -153,6 +154,7 @@ class PilotResult(BaseModel):
     retries: int = 0
     truncated: bool = False        # 본문이 길이 상한으로 잘렸는지 (v1.1)
     inspection: CodeInspectionResult | None = None   # 버그 이슈에서 코드를 읽은 결과 (v1.3)
+    priority_needs_review: bool = False   # 외부 작성자의 P0이라 라벨을 붙이지 않았는지 (v1.4)
 
 
 # ---------- 평가셋 정답 행 ----------

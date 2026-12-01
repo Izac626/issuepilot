@@ -5,6 +5,7 @@ LLM의 판단은 신뢰하지 않는다. 저장소에 실제로 있는 라벨·�
 """
 from __future__ import annotations
 
+from .limits import is_trusted
 from .models import Classification, PilotResult, RawClassification, RepoContext, SimilarIssue
 
 NON_AREA_LABELS = frozenset({"bug", "feature", "question", "P0", "P1", "P2"})
@@ -33,7 +34,20 @@ def normalize(raw: RawClassification, ctx: RepoContext, similar: list[SimilarIss
     )
 
 
+REVIEW_LABEL = "needs-triage"
+
+
+def needs_priority_review(priority: str, author_association: str) -> bool:
+    """외부 작성자의 이슈가 P0으로 판정됐는가.
+
+    모델은 이슈 내용의 진위를 확인할 수 없다. 누구나 쓸 수 있는 글 한 편으로 가장 높은
+    우선순위 라벨이 붙지 않도록, 이 경우 라벨은 사람이 확인한 뒤 붙이게 한다.
+    """
+    return priority == "P0" and not is_trusted(author_association)
+
+
 def labels_to_apply(result: PilotResult, available: list[str]) -> list[str]:
     """이슈에 붙일 라벨. 저장소에 존재하는 것만."""
     c = result.classification
-    return [l for l in dict.fromkeys([c.type, *c.labels, c.priority]) if l in available]
+    priority = REVIEW_LABEL if result.priority_needs_review else c.priority
+    return [l for l in dict.fromkeys([c.type, *c.labels, priority]) if l in available]

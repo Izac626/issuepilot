@@ -33,6 +33,9 @@ class Settings:
     similar_pool_size: int = 100
     # 버그 이슈에서 소스 코드를 읽어 의심 위치를 찾을지. 코드가 API로 전송되므로 기본은 끔
     inspect_code: bool = False
+    # 실행 한도 (domain.limits). 0이면 제한 없음
+    max_runs_per_hour: int = 30
+    max_issues_per_author_per_day: int = 10
 
     @property
     def has_api_key(self) -> bool:
@@ -46,8 +49,16 @@ def load_settings() -> Settings:
     inspect = os.environ.get("PILOT_INSPECT_CODE", "false").strip().lower()
     if inspect not in {"true", "false", ""}:
         raise SystemExit(f"PILOT_INSPECT_CODE는 true 또는 false여야 합니다: {inspect!r}")
+    limits = {}
+    for field, env in (("max_runs_per_hour", "PILOT_MAX_RUNS_PER_HOUR"),
+                       ("max_issues_per_author_per_day", "PILOT_MAX_ISSUES_PER_AUTHOR_PER_DAY")):
+        raw = os.environ.get(env, "").strip()
+        if raw:
+            if not raw.isascii() or not raw.isdigit() or len(raw) > 6:
+                raise SystemExit(f"{env}는 0 이상의 정수여야 합니다: {raw!r}")
+            limits[field] = int(raw)
     cache_dir = os.environ.get("PILOT_EMBED_CACHE")
     return Settings(
-        model=os.environ.get("PILOT_MODEL", "claude-opus-5-5"), effort=effort, inspect_code=inspect == "true",
+        model=os.environ.get("PILOT_MODEL", "claude-opus-5-5"), effort=effort, inspect_code=inspect == "true", **limits,
         **({"embed_cache_dir": Path(cache_dir)} if cache_dir else {}),
     )
