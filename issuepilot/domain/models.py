@@ -140,6 +140,22 @@ class CodeInspectionResult(BaseModel):
     output_tokens: int = 0
 
 
+# ---------- 주간 리포트 (v1.4) ----------
+class ReportIssue(BaseModel):
+    number: int
+    title: str
+    state: Literal["open", "closed"]
+    labels: list[str] = []
+    assignees: list[str] = []
+    created_at: str                # ISO 8601
+    closed_at: str | None = None
+
+
+class ReportInsights(BaseModel):
+    """요약기(LLM)가 통계를 보고 쓴 관찰. 숫자는 코드가 계산한 것만 리포트에 싣는다."""
+    highlights: list[str]
+
+
 # ---------- ⑤ publisher 입력 ----------
 class PilotResult(BaseModel):
     schema_version: str = SCHEMA_VERSION

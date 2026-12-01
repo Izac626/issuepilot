@@ -10,13 +10,19 @@ from github import Auth, Github
 from github.Repository import Repository
 
 from ...domain.limits import is_trusted
-from ...domain.models import ExistingIssue, IssueInput, RepoContext
+from ...domain.models import ExistingIssue, IssueInput, RepoContext, ReportIssue
 
 EXPAND_DIRS = {"src", "app", "apps", "packages", "lib"}   # 한 단계 더 펼칠 폴더
 SKIP_DIRS = {"tests", "test", "node_modules"}
 MAX_EXISTING_BODY_CHARS = 2000
 MAX_SCANNED_ISSUES = 300   # PR이 섞여 나오므로 limit보다 넉넉히 훑되 상한을 둔다
 MAX_COUNTED = 200   # 한도 집계에서 훑는 최대 건수
+MAX_REPORT_ISSUES = 1000
+REPORT_MARKER_PREFIX = "<!-- issue-pilot-weekly"   # 리포트 이슈는 유사 이슈 후보와 통계에서 뺀다
+
+
+def is_report_issue(gh_issue) -> bool:
+    return (gh_issue.body or "").startswith(REPORT_MARKER_PREFIX)
 
 
 def is_own_comment(comment, marker: str) -> bool:
@@ -90,7 +96,7 @@ class GitHubIssueTracker:
         found: list[ExistingIssue] = []
         recent = self._repo.get_issues(state="all", sort="created", direction="desc")
         for gh_issue in islice(recent, MAX_SCANNED_ISSUES):
-            if gh_issue.pull_request is not None or gh_issue.number == exclude_number:
+            if gh_issue.pull_request is not None or gh_issue.number == exclude_number or is_report_issue(gh_issue):
                 continue
             found.append(ExistingIssue(
                 number=gh_issue.number, title=gh_issue.title,
@@ -113,6 +119,31 @@ class GitHubIssueTracker:
         recent = self._repo.get_issues(state="all", creator=author, since=since, sort="created", direction="desc")
         return sum(1 for i in islice(recent, MAX_COUNTED)
                    if i.pull_request is None and i.number != exclude_number and i.created_at >= since)
+
+    def list_for_report(self, since_iso: str) -> list[ReportIssue]:
+        """ReportSource 포트. 열린 이슈 전부와 since 이후 변동이 있던 이슈. PR과 리포트 이슈는 뺀다."""
+        since = datetime.fromisoformat(since_iso)
+        found: dict[int, ReportIssue] = {}
+        for listing in (self._repo.get_issues(state="open"), self._repo.get_issues(state="all", since=since)):
+            for gh_issue in islice(listing, MAX_REPORT_ISSUES):
+                if gh_issue.pull_request is not None or is_report_issue(gh_issue):
+                    continue
+                found[gh_issue.number] = ReportIssue(
+                    number=gh_issue.number, title=gh_issue.title,
+                    state="closed" if gh_issue.state == "closed" else "open",
+                    labels=[l.name for l in gh_issue.labels], assignees=[a.login for a in gh_issue.assignees],
+                    created_at=gh_issue.created_at.isoformat(),
+                    closed_at=gh_issue.closed_at.isoformat() if gh_issue.closed_at else None)
+        return list(found.values())
+
+    def upsert_report(self, title: str, body: str, marker: str) -> int:
+        """ReportPublisher 포트. 열린 리포트 이슈가 있으면 내용을 바꾸고, 없으면 새로 만든다."""
+        for gh_issue in islice(self._repo.get_issues(state="open", sort="created", direction="desc"), MAX_COUNTED):
+            own = gh_issue.user.type == "Bot" or is_trusted(gh_issue.raw_data.get("author_association") or "NONE")
+            if gh_issue.pull_request is None and (gh_issue.body or "").startswith(marker) and own:
+                gh_issue.edit(title=title, body=body)
+                return gh_issue.number
+        return self._repo.create_issue(title=title, body=body).number
 
     def add_labels(self, issue_number: int, labels: list[str]) -> None:
         self._repo.get_issue(issue_number).add_to_labels(*labels)

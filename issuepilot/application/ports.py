@@ -18,6 +18,8 @@ from ..domain.models import (
     RawClassification,
     RawInspection,
     RepoContext,
+    ReportInsights,
+    ReportIssue,
     SimilarIssue,
 )
 
@@ -100,6 +102,24 @@ class UsageMeter(Protocol):
         ...
 
     def issues_by_author_in_last_day(self, author: str, exclude_number: int) -> int: ...
+
+
+class ReportSource(Protocol):
+    """리포트에 쓸 이슈 목록: 열린 이슈 전부와 기간 안에 변동이 있던 이슈."""
+
+    def list_for_report(self, since_iso: str) -> list[ReportIssue]: ...
+
+
+class ReportSummarizer(Protocol):
+    """통계 텍스트를 읽고 관찰을 쓴다 (예: LLM). 실패하면 ClassificationFailed."""
+
+    def summarize(self, stats_text: str) -> ReportInsights: ...
+
+
+class ReportPublisher(Protocol):
+    def upsert_report(self, title: str, body: str, marker: str) -> int:
+        """marker가 있는 열린 리포트 이슈를 갱신하고, 없으면 새로 만든다. 이슈 번호를 돌려준다."""
+        ...
 
 
 class ResultLog(Protocol):

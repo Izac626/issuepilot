@@ -1,0 +1,27 @@
+# 이 파일을 내 저장소의 .github/workflows/issue-pilot-weekly.yml 로 복사하세요.
+# 매주 월요일 아침에 최근 7일의 이슈 현황을 리포트 이슈 하나로 게시합니다. 이미 열린 리포트가 있으면 내용을 갱신합니다.
+name: IssuePilot weekly report
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"   # 월요일 00:00 UTC (한국 시간 09:00)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: issue-pilot-weekly
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: Izac626/issuepilot@v1
+        with:
+          mode: weekly-report
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

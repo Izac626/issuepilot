@@ -15,6 +15,9 @@ inputs:
   issue-number:
     description: 분석할 이슈 번호. 비워 두면 이벤트의 이슈를 씁니다
     default: ${{ github.event.issue.number }}
+  mode:
+    description: triage(이슈 하나 분석) 또는 weekly-report(최근 7일 현황을 리포트 이슈로 게시)
+    default: triage
   model:
     description: Claude 모델 ID
     default: claude-opus-5-5
@@ -55,6 +58,7 @@ runs:
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
         ISSUE_NUMBER: ${{ inputs.issue-number }}
+        PILOT_MODE: ${{ inputs.mode }}
         PILOT_MODEL: ${{ inputs.model }}
         PILOT_EFFORT: ${{ inputs.effort }}
         PILOT_INSPECT_CODE: ${{ inputs.inspect-code }}

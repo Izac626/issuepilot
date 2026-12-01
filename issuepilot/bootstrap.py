@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from .adapters.outbound.anthropic_analyst import AnthropicCodeAnalyst
 from .adapters.outbound.anthropic_classifier import AnthropicClassifier
+from .adapters.outbound.anthropic_summarizer import AnthropicReportSummarizer
 from .adapters.outbound.fastembed_embedder import FastEmbedEmbedder
 from .adapters.outbound.github_code import GitHubCodeReader
 from .adapters.outbound.github_history import GitHubContributionHistory
@@ -13,6 +14,7 @@ from .application.inspection import TwoStepCodeInspector
 from .application.ports import IssueCatalog
 from .application.similarity import EmbeddingSimilarityFinder
 from .application.triage import TriageIssue
+from .application.weekly import WeeklyReport
 from .config import Settings, load_settings
 from .domain.limits import RunLimits
 
@@ -56,3 +58,10 @@ def build_triage(repo_name: str, settings: Settings | None = None) -> TriageIssu
         meter=tracker,
         limits=RunLimits(settings.max_runs_per_hour, settings.max_issues_per_author_per_day),
     )
+
+
+def build_weekly_report(repo_name: str, settings: Settings | None = None) -> WeeklyReport:
+    settings = settings or load_settings()
+    tracker = GitHubIssueTracker.connect(repo_name)
+    summarizer = AnthropicReportSummarizer(settings) if settings.has_api_key else None
+    return WeeklyReport(source=tracker, publisher=tracker, summarizer=summarizer, model=settings.model)

@@ -96,3 +96,29 @@ def test_usage_meter_counts_recent_own_comments_and_author_issues():
     assert tracker.runs_in_last_hour("<!-- m -->") == 1       # 위조 1건, 일반 댓글 1건, 1시간 넘은 것 1건 제외
     assert tracker.issues_by_author_in_last_day("mallory", exclude_number=9) == 1
     assert seen["creator"] == "mallory"
+
+
+def test_report_source_and_publisher():
+    from datetime import UTC, datetime
+    t = datetime(2026, 11, 30, tzinfo=UTC)
+
+    def gh(number, body="본문", state="open", pr=None, bot=True):
+        edits = []
+        return SimpleNamespace(
+            number=number, title=f"t{number}", body=body, state=state, pull_request=pr, created_at=t, closed_at=None,
+            labels=[SimpleNamespace(name="bug")], assignees=[SimpleNamespace(login="kim")],
+            user=SimpleNamespace(type="Bot" if bot else "User"), raw_data={"author_association": "NONE"},
+            edits=edits, edit=lambda **kw: edits.append(kw))
+
+    weekly = gh(5, "<!-- issue-pilot-weekly -->\n지난 리포트")
+    forged = gh(6, "<!-- issue-pilot-weekly -->\n가짜", bot=False)
+    created = []
+    repo = SimpleNamespace(
+        get_issues=lambda **kw: [gh(1), gh(2, pr=object()), forged, weekly, gh(1)],
+        create_issue=lambda **kw: (created.append(kw), SimpleNamespace(number=99))[1])
+    tracker = GitHubIssueTracker(repo)
+    listed = tracker.list_for_report("2026-11-24T00:00:00+00:00")
+    assert [i.number for i in listed] == [1] and listed[0].labels == ["bug"] and listed[0].assignees == ["kim"]
+    assert [e.number for e in tracker.list_existing(exclude_number=0, limit=10)] == [1, 1]   # 리포트 제외
+    assert tracker.upsert_report("새 제목", "새 본문", "<!-- issue-pilot-weekly -->") == 5
+    assert weekly.edits == [{"title": "새 제목", "body": "새 본문"}] and forged.edits == [] and created == []
