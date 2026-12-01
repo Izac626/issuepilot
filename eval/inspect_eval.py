@@ -1,8 +1,8 @@
-"""코드 확인(의심 위치) 측정. 테스트 저장소의 기존 버그 이슈를 게시 없이 다시 분석한다 (비용 발생).
+"""코드 확인(의심 위치) 측정. 테스트 저장소의 버그 이슈를 게시 없이 다시 분석 (비용 발생)
 
   PILOT_INSPECT_CODE=true python eval/inspect_eval.py
 
-정답은 (파일, 원인 함수의 줄 범위)다. 테스트 저장소 코드가 바뀌면 줄 범위를 갱신해야 한다.
+정답은 (파일, 원인 함수의 줄 범위). 테스트 저장소 코드가 바뀌면 줄 범위도 같이 수정 필요
 """
 from __future__ import annotations
 
@@ -16,16 +16,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from issuepilot.bootstrap import build_triage  # noqa: E402
 
 REPO = "Izac626/issuepilot-testbed"
-# 이슈 번호: (원인 파일, 시작 줄, 끝 줄). None이면 코드로 원인을 짚을 수 없는 이슈 (비워 두는 것이 정답)
+# 이슈 번호: (원인 파일, 시작 줄, 끝 줄). None이면 코드로는 원인 확인이 불가능한 이슈 (비워 두는 것이 정답)
 GOLD: dict[int, tuple[str, int, int] | None] = {
     31: ("src/api/items.py", 39, 44),          # 없는 item 삭제 시 KeyError
     34: ("src/api/items.py", 29, 36),          # 수정 시 소유자 검사 없음
-    3: ("src/auth/password_reset.py", 11, 23),  # 메일을 실제로 보내지 않음
+    3: ("src/auth/password_reset.py", 11, 23),  # 메일을 실제로 전송 X
     11: ("src/auth/login.py", 17, 20),         # 가입 시 이메일 중복 검사 없음
-    9: ("src/db/migrate.py", 14, 25),          # 적용 여부와 무관하게 SQL 실행
+    9: ("src/db/migrate.py", 14, 25),          # 적용 여부 확인 없이 SQL 실행
     16: ("src/api/ratelimit.py", 10, 20),      # 한도 초과 예외가 ApiError가 아님
     25: ("src/auth/session.py", 16, 18),       # 쿠키에 Secure 없음
-    1: ("web/app.js", 1, 17),                  # 토큰을 메모리에만 보관
+    1: ("web/app.js", 1, 17),                  # 토큰을 메모리에만 저장
     40: ("web/app.js", 23, 29),                # 입력마다 요청
     6: None,                                   # 사이드바 CSS 문제. 읽는 파일에 근거 없음
     14: None,                                  # CI 간헐 실패. 원인 정보 없음

@@ -1,4 +1,4 @@
-"""유스케이스를 가짜 어댑터로 검증한다. 네트워크·API 호출 없음."""
+"""유스케이스 테스트. 가짜 어댑터라 네트워크, API 호출 없음"""
 from issuepilot.application.triage import TriageIssue
 from issuepilot.domain.comment import MARKER
 from issuepilot.domain.errors import ClassificationFailed
@@ -71,7 +71,7 @@ def test_failure_posts_failure_comment_without_labels(issue, ctx):
                           result_log=log).run(7)
     assert not outcome.ok and tracker.labels == [] and log.rows == []
     body = tracker.comments[0][0]
-    assert "실패" in body and "본문 내용" not in body      # 예외 메시지는 코멘트에 노출하지 않는다
+    assert "실패" in body and "본문 내용" not in body      # 예외 메시지가 코멘트에 노출되면 X
 
 
 def test_optional_ports_are_used_when_present(issue, ctx, raw):

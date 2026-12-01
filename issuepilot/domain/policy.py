@@ -1,7 +1,6 @@
-"""분류 결과에 적용하는 업무 규칙. 외부 입출력 없음.
+"""분류 결과 후처리
 
-LLM의 판단은 신뢰하지 않는다. 저장소에 실제로 있는 라벨·폴더, 검색으로 찾은
-이슈 번호만 통과시키고 나머지는 버린다.
+LLM 출력을 그대로 사용하지 않고 저장소에 실제로 있는 라벨, 폴더, 검색에서 나온 이슈번호만 사용하고 나머지는 사용 X
 """
 from __future__ import annotations
 
@@ -15,7 +14,7 @@ MAX_SUMMARY_CHARS = 100
 
 
 def area_labels(ctx: RepoContext) -> list[str]:
-    """유형·우선순위 라벨을 뺀, 영역 라벨 후보."""
+    """유형, 우선순위 라벨을 제외한 나머지 = 영역 라벨 후보"""
     return [l for l in ctx.available_labels if l not in NON_AREA_LABELS]
 
 
@@ -38,16 +37,16 @@ REVIEW_LABEL = "needs-triage"
 
 
 def needs_priority_review(priority: str, author_association: str) -> bool:
-    """외부 작성자의 이슈가 P0으로 판정됐는가.
+    """외부인이 올린 이슈가 P0으로 판정됐는지 확인
 
-    모델은 이슈 내용의 진위를 확인할 수 없다. 누구나 쓸 수 있는 글 한 편으로 가장 높은
-    우선순위 라벨이 붙지 않도록, 이 경우 라벨은 사람이 확인한 뒤 붙이게 한다.
+    이슈 내용이 사실인지는 모델이 확인 불가능
+    글 하나로 P0 라벨이 바로 붙지 않도록 이 경우는 사람이 확인하고 라벨 부착
     """
     return priority == "P0" and not is_trusted(author_association)
 
 
 def labels_to_apply(result: PilotResult, available: list[str]) -> list[str]:
-    """이슈에 붙일 라벨. 저장소에 존재하는 것만."""
+    """이슈에 붙일 라벨. 저장소에 있는 라벨만 사용"""
     c = result.classification
     priority = REVIEW_LABEL if result.priority_needs_review else c.priority
     return [l for l in dict.fromkeys([c.type, *c.labels, priority]) if l in available]

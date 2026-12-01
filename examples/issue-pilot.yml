@@ -19,8 +19,8 @@ concurrency:
 
 jobs:
   triage:
-    # 봇이 만든 이슈에는 반응하지 않는다.
-    # 공개 저장소에서 비용이 걱정되면 아래 조건을 추가해 저장소 구성원의 이슈만 분석할 수 있다:
+    # 봇이 만든 이슈는 무시
+    # 공개 저장소에서 비용이 걱정되면 아래 조건을 추가해서 저장소 멤버 이슈만 분석:
     #   && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
     if: github.event_name == 'workflow_dispatch' || github.event.issue.user.type != 'Bot'
     runs-on: ubuntu-latest

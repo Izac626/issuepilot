@@ -1,7 +1,7 @@
-"""실행 한도와 작성자 신뢰 규칙. 외부 입출력 없음.
+"""실행 한도, 작성자 신뢰 여부
 
-공개 저장소에서는 누구나 이슈를 올려 LLM 호출을 일으킬 수 있다. 저장소 전체의 시간당 실행 수와
-외부 작성자 한 명의 하루 이슈 수에 상한을 두어 비용을 묶는다.
+공개 저장소는 누구나 이슈를 올려서 LLM 호출을 발생시킬 수 있음
+저장소 전체 시간당 횟수와 외부 작성자 1명의 하루 이슈 수에 상한을 두고 비용 제한
 """
 from __future__ import annotations
 
@@ -11,17 +11,17 @@ TRUSTED_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 
 
 def is_trusted(author_association: str) -> bool:
-    """저장소 소유자·조직 구성원·협력자인가. 그 밖은 외부 작성자로 본다."""
+    """저장소 소유자, 조직 멤버, 협력자면 True. 나머지는 외부인"""
     return author_association in TRUSTED_ASSOCIATIONS
 
 
 @dataclass(frozen=True)
 class RunLimits:
-    max_runs_per_hour: int = 30           # 저장소 전체. 0이면 제한 없음
-    max_issues_per_author_per_day: int = 10   # 외부 작성자 1명. 0이면 제한 없음
+    max_runs_per_hour: int = 30           # 저장소 전체 기준. 0이면 무제한
+    max_issues_per_author_per_day: int = 10   # 외부 작성자 1명 기준. 0이면 무제한
 
     def exceeded(self, runs_last_hour: int, author_issues_last_day: int, author_association: str) -> str | None:
-        """한도를 넘었으면 사유를, 아니면 None을 돌려준다. 지금 처리하려는 이슈는 세지 않은 값을 받는다."""
+        """한도 초과면 사유, 아니면 None. 현재 처리 중인 이슈는 제외하고 센 값을 사용"""
         if self.max_runs_per_hour and runs_last_hour >= self.max_runs_per_hour:
             return f"최근 1시간 실행 {runs_last_hour}건 (상한 {self.max_runs_per_hour})"
         if (self.max_issues_per_author_per_day and not is_trusted(author_association)

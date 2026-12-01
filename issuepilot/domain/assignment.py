@@ -1,15 +1,15 @@
-"""담당자 추천 규칙. 외부 입출력 없음.
+"""담당자 추천 점수 계산
 
-해당 영역을 많이 고쳐 본 사람을 우선하되, 이미 맡은 이슈가 많으면 순위를 낮춘다.
-추천만 하고 지정하지 않는다 (요구사항 N6).
+해당 폴더 커밋이 많은 사람을 우선하고 이미 맡은 이슈가 많으면 순위 하락
+추천만 하고 실제 지정은 X
 """
 from __future__ import annotations
 
 from .models import AssigneeCandidate, AssigneeRecommendation
 
 MAX_CANDIDATES = 2
-LOAD_PENALTY = 0.2          # 열린 이슈 1건당 점수를 얼마나 깎을지
-SECONDARY_PATH_WEIGHT = 0.5  # 2순위 이하 영향 폴더의 커밋 가중치
+LOAD_PENALTY = 0.2          # 열린 이슈 1건당 감점 비율
+SECONDARY_PATH_WEIGHT = 0.5  # 2순위 이하 폴더 커밋에 주는 가중치
 
 
 def is_bot(name: str) -> bool:
@@ -19,7 +19,7 @@ def is_bot(name: str) -> bool:
 
 def recommend(commits_by_path: list[dict[str, int]],
               open_issues: dict[str, int]) -> AssigneeRecommendation | None:
-    """commits_by_path: 영향 폴더 순서대로 {작성자: 커밋 수}. 첫 폴더가 가장 중요하다."""
+    """commits_by_path: 영향 폴더 순서대로 {작성자: 커밋 수}. 첫 번째 폴더 비중이 가장 큼"""
     commits: dict[str, int] = {}
     weighted: dict[str, float] = {}
     for rank, counts in enumerate(commits_by_path):

@@ -1,4 +1,4 @@
-"""IssueClassifier 포트의 Anthropic(Claude) 구현."""
+"""분류용 Claude 호출"""
 from __future__ import annotations
 
 import time
@@ -24,7 +24,7 @@ def build_context_block(ctx: RepoContext) -> str:
 
 
 def build_issue_block(issue: IssueInput, similar: list[SimilarIssue], settings: Settings) -> tuple[str, bool]:
-    """사용자 메시지를 만든다. (메시지, 본문이 잘렸는지)"""
+    """프롬프트에 넣을 이슈 블록 생성. 본문이 잘렸는지도 같이 반환"""
     title, _ = text.clip(issue.title, settings.max_title_chars)
     body, truncated = text.clip(issue.body, settings.max_body_chars)
     parts = []
@@ -75,7 +75,7 @@ class AnthropicClassifier:
                 last_error = f"schema validation ({e.error_count()} errors)"
                 continue
             except anthropic.APIError as e:
-                # SDK가 재시도한 뒤에도 실패한 경우. 요청 내용이 섞일 수 있어 종류만 남긴다.
+                # SDK 재시도 후에도 실패한 경우. 에러 메시지에 요청 내용이 섞일 수 있어서 타입 이름만 사용
                 raise ClassificationFailed(type(e).__name__) from e
             usage = resp.usage
             tokens_in += usage.input_tokens + (usage.cache_read_input_tokens or 0) \

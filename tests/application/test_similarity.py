@@ -1,4 +1,4 @@
-"""유사 이슈 검색을 가짜 임베더로 검증한다. 모델을 내려받지 않는다."""
+"""유사 이슈 검색 테스트. 가짜 임베더라 모델 다운로드 없음"""
 import pytest
 
 from issuepilot.application.similarity import EmbeddingSimilarityFinder, cosine

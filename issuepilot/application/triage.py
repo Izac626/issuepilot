@@ -1,4 +1,4 @@
-"""유스케이스: 이슈 하나를 분석해 라벨과 코멘트를 게시한다."""
+"""이슈 하나 분석 → 라벨, 코멘트 게시"""
 from __future__ import annotations
 
 import logging
@@ -34,7 +34,7 @@ class TriageOutcome:
     labels: list[str]
     comment: str
     result: PilotResult | None = None
-    skipped: str = ""   # 실행 한도로 건너뛴 사유
+    skipped: str = ""   # 한도 초과로 건너뛴 경우의 사유
 
 
 class TriageIssue:
@@ -53,7 +53,7 @@ class TriageIssue:
         self._meter = meter
         self._limits = limits
 
-    # 중복 탐지, 담당자 추천, 코드 확인은 부가 기능이다. 실패해도 분류는 게시한다.
+    # 중복 탐지, 담당자 추천, 코드 확인은 실패해도 분류 결과는 그대로 게시
     def _find_similar(self, issue: IssueInput) -> list[SimilarIssue]:
         if not self._finder:
             return []
@@ -73,7 +73,7 @@ class TriageIssue:
             return None
 
     def _inspect(self, issue: IssueInput, c: Classification) -> CodeInspectionResult | None:
-        """코드 확인은 버그 이슈에만, 영향 폴더가 있을 때만 한다."""
+        """버그 이슈이고 영향 폴더가 있을 때만 코드 확인"""
         if not self._inspector or c.type != "bug" or not c.affected_paths:
             return None
         try:
@@ -83,7 +83,7 @@ class TriageIssue:
             return None
 
     def _over_limit(self, issue: IssueInput) -> str | None:
-        """실행 한도를 넘었으면 사유. 집계에 실패하면 분석을 막지 않고 진행한다."""
+        """한도 초과면 사유 반환. 집계가 실패하면 그대로 진행"""
         if not self._meter or not self._limits:
             return None
         try:
@@ -98,7 +98,7 @@ class TriageIssue:
     def run(self, issue_number: int, dry_run: bool = False) -> TriageOutcome:
         issue, ctx = self._tracker.fetch(issue_number)
         if not dry_run and (reason := self._over_limit(issue)):
-            # LLM을 부르지 않고 코멘트도 달지 않는다. 한도를 넘긴 쪽에 봇이 반응하지 않게 한다.
+            # 한도 초과면 LLM 호출 X, 코멘트 X. 도배하는 쪽에 반응하지 않기 위함
             log.warning("이슈 #%d 건너뜀, 실행 한도 초과: %s", issue_number, reason)
             return TriageOutcome(ok=True, labels=[], comment="", skipped=reason)
         similar = self._find_similar(issue)

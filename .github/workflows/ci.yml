@@ -27,5 +27,5 @@ jobs:
           cache: pip
       - run: pip install --quiet -e ".[dev]"
       - run: ruff check .
-      # 단위 테스트는 API를 호출하지 않으므로 시크릿이 필요 없다
+      # 단위 테스트는 API 호출이 없어서 시크릿 불필요
       - run: pytest -q

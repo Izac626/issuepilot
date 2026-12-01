@@ -1,4 +1,4 @@
-"""ReportSummarizer 포트의 Anthropic(Claude) 구현."""
+"""주간 리포트 요약용 Claude 호출"""
 from __future__ import annotations
 
 import re

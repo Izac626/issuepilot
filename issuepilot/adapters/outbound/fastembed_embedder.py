@@ -1,6 +1,6 @@
-"""Embedder 포트의 로컬 ONNX 모델 구현 (fastembed).
+"""로컬 임베딩 (fastembed, ONNX)
 
-모델은 처음 쓸 때 한 번 내려받아 cache_dir에 둔다. 이슈 내용은 외부로 나가지 않는다.
+모델은 처음 한 번만 받아서 cache_dir에 저장하고 이슈 내용은 외부 전송 X
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ class FastEmbedEmbedder:
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         if self._model is None:
-            from fastembed import TextEmbedding  # 무거운 의존성이라 실제로 쓸 때 불러온다
+            from fastembed import TextEmbedding  # import가 느려서 사용할 때 로드
 
             self._model = TextEmbedding(
                 self._model_name, cache_dir=str(self._cache_dir) if self._cache_dir else None)

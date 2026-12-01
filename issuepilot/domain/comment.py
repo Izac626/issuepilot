@@ -1,4 +1,4 @@
-"""분석 코멘트 본문 생성. 외부 입출력 없음."""
+"""분석 코멘트 본문 생성"""
 from __future__ import annotations
 
 from .models import PilotResult

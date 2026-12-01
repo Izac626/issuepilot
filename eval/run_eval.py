@@ -4,9 +4,9 @@
   python eval/run_eval.py --split train
   python eval/run_eval.py --split test --repeat 3
 
-예측은 분류기 어댑터와 domain.policy를 그대로 거친다.
-유사 이슈 후보는 평가셋에서 번호가 앞선 이슈들 중에서 찾고,
-담당자는 테스트 저장소의 실제 커밋 이력으로 추천한다.
+예측은 실제 분류기 어댑터와 domain.policy를 그대로 사용
+유사 이슈 후보는 평가셋에서 번호가 앞선 이슈 중에서 찾고
+담당자는 테스트 저장소의 실제 커밋 이력으로 추천
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ _embedder = None
 
 
 class EvalCatalog:
-    """IssueCatalog 포트의 평가용 구현. 실제 저장소처럼 '먼저 등록된 이슈'만 보여 준다."""
+    """평가용 이슈 목록. 실제 저장소처럼 먼저 올라온 이슈만 제공"""
 
     def __init__(self) -> None:
         self._rows = load_all_rows()
@@ -58,7 +58,7 @@ class EvalCatalog:
 
 
 class CachedEmbedder:
-    """같은 문장을 평가 중에 다시 임베딩하지 않도록 감싼다."""
+    """같은 문장을 다시 임베딩하지 않도록 캐시"""
 
     def __init__(self, inner) -> None:
         self._inner = inner
@@ -99,7 +99,7 @@ def find_similar(issue) -> list:
 
 
 def recommend(affected_paths: list[str]) -> str:
-    """테스트 저장소의 실제 커밋 이력으로 1순위 담당자를 구한다. 없으면 빈 문자열."""
+    """테스트 저장소의 실제 커밋 이력으로 1순위 담당자. 없으면 빈 문자열"""
     global _recommender
     if not OPTIONS["assignee"]:
         return ""
@@ -118,7 +118,7 @@ TESTBED_CONTEXT = dict(
 
 
 def predict(row: dict) -> dict | None:
-    """분류기 어댑터와 도메인 정책을 그대로 거쳐 예측을 만든다. 실패하면 None (오답 처리)."""
+    """분류기 어댑터와 policy를 그대로 사용해서 예측. 실패하면 None (오답 처리)"""
     global _classifier
     from issuepilot.bootstrap import build_classifier
     from issuepilot.domain import policy

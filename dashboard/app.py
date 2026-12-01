@@ -1,10 +1,10 @@
-"""IssuePilot 대시보드. 평가 결과의 추이와 분류 로그의 분포를 보여 준다.
+"""IssuePilot 대시보드. 평가 결과 추이, 분류 로그 분포
 
   pip install -e ".[dashboard]"
   streamlit run dashboard/app.py
 
-읽는 파일: eval/results/*.json (평가 스크립트 출력), data/pilot_log.jsonl (분류 로그).
-둘 다 로컬 파일이며 외부로 보내지 않는다.
+읽는 파일: eval/results/*.json (평가 스크립트 출력), data/pilot_log.jsonl (분류 로그)
+둘 다 로컬 파일이고 외부 전송 X
 """
 from __future__ import annotations
 
@@ -25,12 +25,12 @@ METRICS = {
 
 
 def load_runs() -> pd.DataFrame:
-    """평가 결과 파일을 한 줄씩의 표로 만든다. 반복 측정은 평균을 낸다."""
+    """평가 결과 파일을 표로 변환. 반복 측정은 평균"""
     rows = []
     for path in sorted(RESULTS.glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         if "runs" not in data:
-            continue   # 공개 이슈 평가, 코드 확인 평가는 형식이 다르다
+            continue   # 공개 이슈 평가, 코드 확인 평가는 형식이 달라서 제외
         metrics = pd.DataFrame([r["metrics"] for r in data["runs"]]).mean(numeric_only=True)
         stamp = path.name[:10] + " " + path.name[11:13] + ":" + path.name[13:15]
         rows.append({"측정 시각": stamp, "분할": data["split"], "모델": data.get("model", "claude-opus-5-5"),

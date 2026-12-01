@@ -1,8 +1,7 @@
-"""유사 이슈 검색: 기존 이슈를 임베딩해 새 이슈와 가까운 것을 고른다.
+"""유사 이슈 검색. 기존 이슈를 임베딩해서 새이슈와 가까운 것을 뽑기
 
-여기서 고른 것은 "후보"일 뿐이다. 중복 여부는 분류기가 본문을 읽고 판정한다.
-임베딩 유사도만으로는 주제가 같은 다른 이슈와 진짜 중복을 가를 수 없기 때문이다
-(docs/experiment_log.md 실험 #2).
+여기서는 후보까지만 뽑고 실제 중복인지는 분류 단계에서 LLM이 본문을 확인하고 판정
+유사도만으로는 주제만 같은 이슈랑 중복 판단이 불가능
 """
 from __future__ import annotations
 
@@ -23,8 +22,6 @@ def cosine(a: list[float], b: list[float]) -> float:
 
 
 class EmbeddingSimilarityFinder:
-    """SimilarIssueFinder 포트의 구현. IssueCatalog와 Embedder 포트에만 의존한다."""
-
     def __init__(self, catalog: IssueCatalog, embedder: Embedder, *, top_k: int = 3,
                  min_similarity: float = 0.30, pool_size: int = 100,
                  max_chars: int = 1000, excerpt_chars: int = 500) -> None:
@@ -37,7 +34,7 @@ class EmbeddingSimilarityFinder:
         self._excerpt_chars = excerpt_chars
 
     def find_similar(self, issue: IssueInput) -> list[SimilarIssue]:
-        # 중복은 "먼저 등록된 이슈"를 가리켜야 하므로 번호가 앞선 것만 본다 (재분석 때도 동일)
+        # 중복은 먼저 올라온 이슈를 가리켜야 해서 번호가 앞선 이슈만 확인 (재분석 때도 동일)
         existing = [e for e in self._catalog.list_existing(issue.number, self._pool_size)
                     if e.number < issue.number]
         if not existing:

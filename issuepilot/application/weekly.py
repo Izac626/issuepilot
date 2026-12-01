@@ -1,4 +1,4 @@
-"""유스케이스: 최근 며칠의 이슈 현황을 집계해 리포트 이슈 하나로 게시한다."""
+"""최근 며칠 이슈 현황을 집계해서 리포트 이슈 하나로 게시"""
 from __future__ import annotations
 
 import logging
@@ -31,7 +31,7 @@ class WeeklyReport:
         stats = report.compute(self._source.list_for_report(start.isoformat()), start, now)
         highlights: list[str] = []
         if self._summarizer and (stats.opened or stats.open_total):
-            try:   # 관찰 문장은 부가 정보다. 실패해도 숫자는 게시한다
+            try:   # 요약이 실패해도 숫자는 게시
                 highlights = self._summarizer.summarize(report.describe(stats)).highlights
             except Exception as e:  # noqa: BLE001
                 log.warning("리포트 요약 실패, 통계만 게시: %s", type(e).__name__)

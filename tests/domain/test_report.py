@@ -32,7 +32,7 @@ def test_compute_counts_period_and_current_state_separately():
     assert s.by_type == {"bug": 2, "feature": 1, "question": 0, "docs": 0}
     assert s.by_priority == {"P0": 1, "P1": 1, "P2": 1}
     assert s.untriaged == 1
-    assert [i.number for i in s.open_p0] == [1]            # 닫힌 P0은 빠지고, 기간 밖에 열린 것도 포함
+    assert [i.number for i in s.open_p0] == [1]            # 닫힌 P0은 빠지고, 기간 전에 열린 것도 포함
     assert s.open_by_assignee == {"kim": 2} and s.open_unassigned == 2
 
 

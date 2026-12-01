@@ -1,4 +1,4 @@
-"""조립 지점(composition root). 어댑터를 골라 유스케이스에 꽂는 유일한 곳."""
+"""어댑터를 골라서 유스케이스에 연결하는 곳. 조립은 여기서만 진행"""
 from __future__ import annotations
 
 from .adapters.outbound.anthropic_analyst import AnthropicCodeAnalyst
@@ -40,7 +40,7 @@ def build_recommender(tracker: GitHubIssueTracker) -> HistoryAssigneeRecommender
 
 
 def build_inspector(tracker: GitHubIssueTracker, settings: Settings) -> TwoStepCodeInspector | None:
-    """설치한 사람이 켰을 때만 만든다. 켜면 소스 코드 일부가 LLM API로 전송된다."""
+    """inspect-code를 켰을 때만 생성. 켜면 소스 코드 일부가 LLM API로 전송"""
     if not settings.inspect_code:
         return None
     return TwoStepCodeInspector(GitHubCodeReader(tracker.repo), AnthropicCodeAnalyst(settings))

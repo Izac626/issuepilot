@@ -1,4 +1,4 @@
-"""담당자 추천: 이력을 모아 도메인 규칙에 넘긴다."""
+"""담당자 추천. 커밋 이력을 모아서 점수 규칙(domain.assignment)에 전달"""
 from __future__ import annotations
 
 from ..domain import assignment
@@ -7,8 +7,6 @@ from .ports import ContributionHistory
 
 
 class HistoryAssigneeRecommender:
-    """AssigneeRecommender 포트의 구현. ContributionHistory 포트에만 의존한다."""
-
     def __init__(self, history: ContributionHistory) -> None:
         self._history = history
 

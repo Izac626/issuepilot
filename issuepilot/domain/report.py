@@ -1,6 +1,6 @@
-"""주간 리포트의 집계와 본문 생성. 외부 입출력 없음.
+"""주간 리포트 집계, 본문 생성
 
-숫자는 전부 여기서 계산한다. LLM은 이 통계를 읽고 관찰 문장만 쓴다.
+숫자는 전부 여기서 계산하고 LLM은 이 통계를 확인한 뒤 눈여겨볼 점만 작성
 """
 from __future__ import annotations
 
@@ -26,10 +26,10 @@ class WeeklyStats:
     opened: int = 0
     closed: int = 0
     open_total: int = 0
-    by_type: dict[str, int] = field(default_factory=dict)          # 기간 중 새로 열린 이슈
-    by_priority: dict[str, int] = field(default_factory=dict)      # 기간 중 새로 열린 이슈
-    untriaged: int = 0                                             # 새로 열렸는데 유형 라벨이 없는 이슈
-    open_p0: list[ReportIssue] = field(default_factory=list)       # 지금 열려 있는 P0 전체
+    by_type: dict[str, int] = field(default_factory=dict)          # 기간 중 새로 열린 이슈 기준
+    by_priority: dict[str, int] = field(default_factory=dict)      # 기간 중 새로 열린 이슈 기준
+    untriaged: int = 0                                             # 새 이슈 중 유형 라벨 없는 것
+    open_p0: list[ReportIssue] = field(default_factory=list)       # 지금 열려 있는 P0 전부
     open_by_assignee: dict[str, int] = field(default_factory=dict)
     open_unassigned: int = 0
 
@@ -56,7 +56,7 @@ def compute(issues: list[ReportIssue], start: datetime, end: datetime) -> Weekly
 
 
 def describe(stats: WeeklyStats) -> str:
-    """요약기에 넘길 통계 텍스트. 이슈 제목은 외부 사용자가 쓴 글이라 정화해서 넣는다."""
+    """요약용 통계 텍스트. 이슈 제목은 외부인이 작성한 글이라 정화 후 사용"""
     lines = [
         f"기간: {stats.start:%Y-%m-%d} ~ {stats.end:%Y-%m-%d}",
         f"새로 열림 {stats.opened}건, 닫힘 {stats.closed}건, 현재 열린 이슈 {stats.open_total}건",

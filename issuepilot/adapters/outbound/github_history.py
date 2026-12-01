@@ -1,4 +1,4 @@
-"""ContributionHistory 포트의 GitHub 구현. 커밋 API를 쓰므로 저장소를 복제하지 않는다."""
+"""커밋 이력 조회. clone 없이 커밋 API 사용"""
 from __future__ import annotations
 
 from collections import Counter
@@ -20,7 +20,7 @@ class GitHubContributionHistory:
         if path not in self._commit_cache:
             counts: Counter[str] = Counter()
             for commit in islice(self._repo.get_commits(path=path), MAX_COMMITS_PER_PATH):
-                # GitHub 계정과 연결된 커밋이면 로그인, 아니면 git 작성자 이름
+                # GitHub 계정이 연결된 커밋이면 로그인, 없으면 git 작성자 이름
                 name = commit.author.login if commit.author else commit.commit.author.name
                 if name:
                     counts[name] += 1

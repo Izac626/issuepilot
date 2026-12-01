@@ -1,7 +1,7 @@
-"""코드 확인: 버그 이슈가 가리키는 폴더의 파일 몇 개를 읽고 의심 위치를 찾는다.
+"""코드 확인. 버그 이슈의 영향 폴더에서 파일 몇 개를 읽고 의심 위치 찾기
 
-흐름은 고정이다. 파일 목록 → LLM이 파일 선택 → 읽기 → LLM이 위치 지목 → 검증.
-LLM 호출은 두 번이고, 읽는 양은 domain.inspection의 상한으로 묶여 있다.
+순서: 파일 목록 → LLM이 파일 선택 → 읽기 → LLM이 위치 지목 → 검증
+LLM 호출은 2번이고 읽는 양은 domain.inspection 상수로 제한
 """
 from __future__ import annotations
 
@@ -11,8 +11,6 @@ from .ports import CodeAnalyst, CodeReader
 
 
 class TwoStepCodeInspector:
-    """CodeInspector 포트의 구현. CodeReader, CodeAnalyst 포트에만 의존한다."""
-
     def __init__(self, reader: CodeReader, analyst: CodeAnalyst) -> None:
         self._reader = reader
         self._analyst = analyst

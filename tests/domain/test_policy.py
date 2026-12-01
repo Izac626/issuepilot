@@ -50,4 +50,4 @@ def test_p0_from_outsider_gets_review_label_instead(result):
     result.priority_needs_review = True
     available = ["bug", "backend", "auth", "P0", "P1", "needs-triage"]
     assert policy.labels_to_apply(result, available) == ["bug", "backend", "auth", "needs-triage"]
-    assert "P0" not in policy.labels_to_apply(result, ["bug", "P0"])      # 확인용 라벨이 없으면 우선순위 라벨 없이
+    assert "P0" not in policy.labels_to_apply(result, ["bug", "P0"])   # needs-triage가 없으면 우선순위 라벨 없이

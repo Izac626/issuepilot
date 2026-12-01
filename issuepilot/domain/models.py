@@ -1,9 +1,8 @@
-"""도메인 모델이자 포트 사이를 오가는 데이터 계약 (v1.4, 2026-12-01)
+"""데이터 모델 (v1.4, 2026-12-01)
 
-이 모듈은 pydantic 외의 외부 라이브러리와 다른 계층을 import하지 않는다.
-
-규칙: 필드 추가만 허용. 삭제·타입 변경 시 SCHEMA_VERSION을 올리고
-docs/02_아키텍처_인터페이스.md 변경 이력에 기록한다.
+pydantic 외의 외부 라이브러리나 다른 계층은 import X
+필드는 추가만 가능. 삭제하거나 타입을 바꾸면 SCHEMA_VERSION을 올리고
+docs/02_아키텍처_인터페이스.md 변경 이력에 기록
 """
 from __future__ import annotations
 
@@ -18,26 +17,26 @@ Priority = Literal["P0", "P1", "P2"]
 MissingInfo = Literal["repro_steps", "environment", "expected_behavior", "actual_behavior"]
 
 
-# ---------- ① collector 출력 ----------
+# --- 이슈, 저장소 정보 ---
 class IssueInput(BaseModel):
     number: int
     title: str
     body: str = ""
     author: str
     created_at: str  # ISO 8601
-    author_association: str = "NONE"   # GitHub이 알려 주는 작성자와 저장소의 관계 (v1.4)
+    author_association: str = "NONE"   # OWNER, MEMBER, NONE 등 GitHub이 주는 값
 
 
 class RepoContext(BaseModel):
     repo: str                              # "owner/name"
-    available_labels: list[str]            # 저장소에 실제 존재하는 라벨
+    available_labels: list[str]            # 저장소에 실제로 있는 라벨
     top_level_dirs: list[str]              # 예: ["src/auth", "src/api", "web", "docs"]
-    recent_issue_numbers: list[int] = []   # 임베딩 저장소에 있는 이슈 번호
+    recent_issue_numbers: list[int] = []   # 현재 사용 X (초기 설계의 임베딩 저장소용)
 
 
-# ---------- ② retriever 입출력 ----------
+# --- 유사 이슈 ---
 class ExistingIssue(BaseModel):
-    """저장소에 이미 있는 이슈. 유사 이슈 검색의 대상 (v1.2)."""
+    """저장소에 이미 있는 이슈. 유사 이슈 검색 대상"""
     number: int
     title: str
     body: str = ""
@@ -49,10 +48,10 @@ class SimilarIssue(BaseModel):
     title: str
     similarity: float = Field(ge=0, le=1)
     state: Literal["open", "closed"]
-    excerpt: str = ""              # 본문 앞부분. 중복 판정 근거로 LLM에 전달 (v1.2)
+    excerpt: str = ""              # 본문 앞부분. 중복 판정 시 LLM에 같이 전달
 
 
-# ---------- ③ classifier (LLM) 출력 ----------
+# --- 분류 결과 (LLM 출력) ---
 class DuplicateJudgement(BaseModel):
     number: int
     is_duplicate: bool
@@ -67,11 +66,11 @@ class Classification(BaseModel):
     affected_paths: list[str] = Field(max_length=3, description="top_level_dirs 기준 경로")
     summary_ko: str = Field(max_length=100)
     duplicates: list[DuplicateJudgement] = []
-    missing_info: list[MissingInfo] = []   # type == "bug"일 때만 의미 있음
+    missing_info: list[MissingInfo] = []   # bug일 때만 사용
 
 
 class RawClassification(BaseModel):
-    """분류기(LLM)가 내놓는 원본 판단. 길이·허용값 제한은 domain.policy가 적용한다."""
+    """LLM이 출력한 원본 결과. 길이, 허용값 검사는 domain.policy에서 진행"""
     type: IssueType
     labels: list[str]
     priority: Priority
@@ -91,7 +90,7 @@ class ClassifierUsage(BaseModel):
     truncated: bool = False
 
 
-# ---------- ④ assigner 출력 ----------
+# --- 담당자 추천 ---
 class AssigneeCandidate(BaseModel):
     login: str
     commits_in_area: int
@@ -104,10 +103,10 @@ class AssigneeRecommendation(BaseModel):
     reason: str
 
 
-# ---------- ④-2 코드 확인 (v1.3, 선택 기능) ----------
+# --- 코드 확인 (옵션) ---
 class CodeFile(BaseModel):
     path: str
-    content: str                   # 줄 번호가 붙은 본문
+    content: str                   # 줄 번호 붙인 본문
     lines: int
 
 
@@ -118,7 +117,7 @@ class RawCodeFinding(BaseModel):
 
 
 class FileSelection(BaseModel):
-    """코드 분석기(LLM)가 고른 파일. 실제 목록에 있는지는 domain.inspection이 확인한다."""
+    """LLM이 고른 파일. 실제 목록에 있는지는 domain.inspection에서 확인"""
     paths: list[str]
 
 
@@ -130,7 +129,7 @@ class CodeFinding(BaseModel):
     path: str
     line: int
     note: str
-    url: str = ""                  # 우리 코드가 만든 고정 링크. LLM이 만든 값이 아니다
+    url: str = ""                  # 링크는 코드에서 생성. LLM 출력 X
 
 
 class CodeInspectionResult(BaseModel):
@@ -140,7 +139,7 @@ class CodeInspectionResult(BaseModel):
     output_tokens: int = 0
 
 
-# ---------- 주간 리포트 (v1.4) ----------
+# --- 주간 리포트 ---
 class ReportIssue(BaseModel):
     number: int
     title: str
@@ -152,30 +151,30 @@ class ReportIssue(BaseModel):
 
 
 class ReportInsights(BaseModel):
-    """요약기(LLM)가 통계를 보고 쓴 관찰. 숫자는 코드가 계산한 것만 리포트에 싣는다."""
+    """LLM이 통계를 확인하고 작성한 문장. 숫자는 코드가 계산한 값만 리포트에 사용"""
     highlights: list[str]
 
 
-# ---------- ⑤ publisher 입력 ----------
+# --- 최종 결과 ---
 class PilotResult(BaseModel):
     schema_version: str = SCHEMA_VERSION
     issue: IssueInput
     classification: Classification
     assignee: AssigneeRecommendation | None = None
-    similar: list[SimilarIssue] = []   # 검색된 유사 이슈 후보 (v1.2)
-    model: str                     # 사용한 모델 ID
+    similar: list[SimilarIssue] = []
+    model: str
     input_tokens: int
     output_tokens: int
     latency_ms: int
     retries: int = 0
-    truncated: bool = False        # 본문이 길이 상한으로 잘렸는지 (v1.1)
-    inspection: CodeInspectionResult | None = None   # 버그 이슈에서 코드를 읽은 결과 (v1.3)
-    priority_needs_review: bool = False   # 외부 작성자의 P0이라 라벨을 붙이지 않았는지 (v1.4)
+    truncated: bool = False        # 본문이 길어서 잘렸는지 여부
+    inspection: CodeInspectionResult | None = None   # 코드 확인 결과 (버그 이슈만)
+    priority_needs_review: bool = False   # 외부인의 P0이라 라벨을 붙이지 않았는지 여부
 
 
-# ---------- 평가셋 정답 행 ----------
+# --- 평가셋 ---
 class GoldRow(BaseModel):
-    """eval/eval_set.csv 한 행. 컬럼 설명은 eval/eval_set_README.md 참고."""
+    """eval/eval_set.csv 한 행. 컬럼 설명은 eval/eval_set_README.md"""
     id: int
     title: str
     body: str

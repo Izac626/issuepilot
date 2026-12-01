@@ -1,4 +1,4 @@
-"""CodeAnalyst 포트의 Anthropic(Claude) 구현."""
+"""코드 확인용 Claude 호출 (파일 고르기, 위치 찾기)"""
 from __future__ import annotations
 
 import time

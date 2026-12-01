@@ -1,4 +1,4 @@
-"""CodeReader 포트의 GitHub 구현. 기본 브랜치의 한 커밋에 고정해 읽는다. 복제하지 않는다."""
+"""저장소 파일 읽기. clone 없이 API로 기본 브랜치 최신 커밋 기준으로 읽기"""
 from __future__ import annotations
 
 from urllib.parse import quote

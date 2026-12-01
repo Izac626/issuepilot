@@ -19,4 +19,4 @@ def test_jsonl_log_appends_and_creates_directory(result, tmp_path):
 def test_jsonl_log_failure_does_not_raise(result, tmp_path):
     blocker = tmp_path / "file"
     blocker.write_text("x")
-    JsonlResultLog(blocker / "log.jsonl").append(result)   # 디렉터리를 만들 수 없어도 예외 없음
+    JsonlResultLog(blocker / "log.jsonl").append(result)   # 폴더 생성이 실패해도 예외 X

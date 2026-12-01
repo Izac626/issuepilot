@@ -1,4 +1,4 @@
-"""인바운드 어댑터: 명령행과 GitHub Actions 환경 변수.
+"""CLI 진입점. Actions에서는 환경 변수로 값 전달
 
   python -m issuepilot --repo owner/name --issue 12 [--dry-run]
   python -m issuepilot --repo owner/name --weekly-report [--days 7] [--dry-run]
@@ -19,7 +19,7 @@ log = logging.getLogger("issuepilot")
 
 
 def parse_issue_number(raw: str | None) -> int | None:
-    """환경 변수로 들어온 이슈 번호를 검증한다. ASCII 숫자가 아니면 None."""
+    """이슈 번호가 숫자인지 확인하고 아니면 None"""
     if raw and re.fullmatch(r"[1-9][0-9]{0,8}", raw):
         return int(raw)
     return None

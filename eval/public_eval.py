@@ -1,18 +1,18 @@
-"""공개 저장소의 실제 이슈로 유형 분류를 측정한다 (비용 발생).
+"""공개 저장소의 실제 이슈로 유형 분류 측정 (비용 발생)
 
   python eval/public_eval.py --collect                       # 검증용(test) 100건을 목록에 추가
   python eval/public_eval.py --split dev  --evidence none    # 유사 이슈 없이
-  python eval/public_eval.py --split test --evidence similar # 유사 이슈 후보도 함께
+  python eval/public_eval.py --split test --evidence similar # 유사 이슈 후보도 같이
 
-유사 이슈의 관리자 라벨을 근거로 주는 조건(실험 #8)은 효과가 없어 main에 넣지 않았다.
-experiment/label-evidence 브랜치에 코드와 함께 남아 있다.
+유사 이슈의 관리자 라벨을 근거로 주는 조건(실험 #8)은 효과가 없어서 main에 반영 X
+코드는 experiment/label-evidence 브랜치에 있음
 
-정답은 각 저장소 관리자가 붙인 유형 라벨이다. 이슈 본문은 저장소에 담지 않고 실행할 때
-GitHub에서 읽어 eval/.cache/에 보관한다. 우선순위와 영역 라벨은 저장소마다 체계가 달라 재지 않는다.
+정답은 각 저장소 관리자가 붙인 유형 라벨. 이슈 본문은 저장소에 넣지 않고 실행할 때
+GitHub에서 받아서 eval/.cache/에 저장. 우선순위, 영역 라벨은 저장소마다 체계가 달라서 측정 X
 
-분할: dev 70건은 실험 #7에서 이미 결과를 본 이슈라 프롬프트 조정에 쓰고, test 100건은
-조정이 끝난 뒤에만 측정한다. 유사 이슈 후보는 "대상 이슈가 올라온 시점에 이미 닫혀 있던 이슈"로
-한정한다. 그 뒤에 붙은 라벨을 근거로 쓰면 실제 운영에서는 볼 수 없는 정보가 새어 들어간다.
+dev 70건은 실험 #7에서 이미 결과를 확인한 이슈라 프롬프트 조정용이고 test 100건은 조정이 끝난 뒤에만 측정
+유사 이슈 후보는 대상 이슈가 올라온 시점에 이미 닫혀 있던 이슈만 사용
+그 뒤에 붙은 라벨까지 사용하면 실제 운영에서는 확인 불가능한 정보가 포함됨
 """
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def read_set() -> list[dict]:
 
 
 def collect(gh: Github) -> None:
-    """이미 있는 목록(dev) 뒤에, 같은 기준으로 더 오래된 이슈를 test로 추가한다."""
+    """기존 목록(dev) 뒤에 같은 기준으로 더 오래된 이슈를 test로 추가"""
     rows = [r for r in read_set() if r["split"] == "dev"]
     seen = {(r["repo"], int(r["number"])) for r in rows}
     for repo, label, gold, _, n_test in SOURCES:
@@ -69,7 +69,7 @@ def collect(gh: Github) -> None:
         for issue in gh.search_issues(f'repo:{repo} is:issue is:closed label:"{label}"', sort="created", order="desc"):
             names = {l.name for l in issue.labels}
             if (repo, issue.number) in seen or len(names & TYPE_LABELS) != 1 or not (issue.body or "").strip():
-                continue   # 유형 라벨이 둘 이상이면 정답이 모호하다
+                continue   # 유형 라벨이 2개 이상이면 정답이 애매해서 제외
             rows.append({"repo": repo, "number": issue.number, "gold_type": gold, "source_label": label,
                          "split": "test"})
             picked += 1
@@ -101,7 +101,7 @@ def load_issues(gh: Github, rows: list[dict]) -> dict[str, dict]:
 
 
 def load_pools(gh: Github, rows: list[dict], issues: dict[str, dict]) -> dict[str, list[dict]]:
-    """대상 이슈마다, 그 이슈가 올라오기 전에 이미 닫혀 있던 이슈를 최근 생성 순으로 100건."""
+    """대상 이슈마다, 그 이슈가 올라오기 전에 이미 닫혀 있던 이슈를 최신순으로 100건"""
     cache, path = cached("public_pools.json")
     for row in rows:
         key = f"{row['repo']}#{row['number']}"

@@ -41,8 +41,8 @@ def test_reads_only_selected_candidates_and_links_findings(issue):
                           [RawCodeFinding(path="src/api/items.py", line=2, note="검사 없음"),
                            RawCodeFinding(path="src/api/items.py", line=99, note="없는 줄")])
     out = TwoStepCodeInspector(reader, analyst).inspect(issue, ["src/api"])
-    assert analyst.listed == ["src/api/items.py"]             # 민감 파일과 다른 폴더는 목록에도 없다
-    assert reader.read_paths == ["src/api/items.py"]          # 모델이 골라도 후보 밖은 읽지 않는다
+    assert analyst.listed == ["src/api/items.py"]             # 민감 파일, 다른 폴더는 목록에 없음
+    assert reader.read_paths == ["src/api/items.py"]          # 모델이 선택해도 후보 밖 파일은 읽기 X
     assert [(f.line, f.url) for f in out.findings] == [(2, "https://example.test/src/api/items.py#L2")]
     assert out.input_tokens == 200 and out.files_read == ["src/api/items.py"]
 

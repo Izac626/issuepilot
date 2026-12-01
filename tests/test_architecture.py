@@ -1,9 +1,9 @@
-"""헥사고날 의존 규칙을 강제한다.
+"""계층 간 import 규칙 검사
 
   domain       → 표준 라이브러리, pydantic만
   application  → domain만
-  adapters     → application, domain, config (어댑터끼리는 서로 모른다)
-  bootstrap    → 전부 (유일한 조립 지점)
+  adapters     → application, domain, config (어댑터끼리는 서로 import X)
+  bootstrap    → 전부 (조립하는 곳)
 """
 import ast
 from pathlib import Path
@@ -16,7 +16,7 @@ THIRD_PARTY = {"anthropic", "github", "git", "dotenv", "chromadb", "sentence_tra
 
 
 def imports_of(path: Path) -> set[str]:
-    """파일이 import하는 모듈을 issuepilot 기준 절대 이름으로 돌려준다."""
+    """파일이 import하는 모듈 이름 (issuepilot 기준 절대 경로)"""
     rel = path.relative_to(PKG.parent).with_suffix("")
     package = list(rel.parts[:-1])
     found = set()
@@ -62,7 +62,7 @@ def test_adapters_do_not_import_each_other_or_bootstrap(path):
     own = ".".join(path.relative_to(PKG.parent).with_suffix("").parts[:-1])
     for mod in imports_of(path):
         if mod.startswith("issuepilot.adapters") and not mod.startswith(own):
-            # inbound는 bootstrap을 통해서만 outbound를 얻는다
+            # inbound는 bootstrap을 통해서만 outbound 사용
             pytest.fail(f"{path.name} → {mod}")
     side = path.relative_to(PKG / "adapters").parts[0]
     if side == "outbound":
