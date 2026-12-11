@@ -1,6 +1,6 @@
 # Actions 실행용 고정 버전. 올릴 때는 테스트와 평가 재실행 필요
 anthropic==2.13.0
 pydantic==2.14.4
-PyGithub==2.10.0
+PyGithub==2.11.0
 python-dotenv==1.2.4
 fastembed==0.9.1
